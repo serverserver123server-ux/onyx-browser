@@ -1,5 +1,8 @@
-// Set your real GitHub repo here (e.g. "HeySk777/onyx-browser")
-const GITHUB_REPO = "YOUR_USERNAME/YOUR_REPO";
+// Direct Release Links
+const WINDOWS_URL =
+    "https://github.com/serverserver123server-ux/onyx-browser/releases/download/browser/Onyx.Setup.exe";
+const ANDROID_URL =
+    "https://github.com/serverserver123server-ux/onyx-browser/releases/download/browser/Onyx-Browser.apk";
 
 // Live clock, date & footer year
 function updateClock() {
@@ -28,6 +31,25 @@ function updateClock() {
 updateClock();
 setInterval(updateClock, 30000);
 
+// Mobile hamburger menu
+const menuToggle = document.getElementById("menu-toggle");
+const navLinks = document.getElementById("nav-links");
+if (menuToggle && navLinks) {
+    menuToggle.addEventListener("click", () => {
+        const isOpen = navLinks.classList.toggle("is-open");
+        menuToggle.classList.toggle("is-open", isOpen);
+        menuToggle.setAttribute("aria-expanded", String(isOpen));
+    });
+
+    navLinks.querySelectorAll("a").forEach((link) => {
+        link.addEventListener("click", () => {
+            navLinks.classList.remove("is-open");
+            menuToggle.classList.remove("is-open");
+            menuToggle.setAttribute("aria-expanded", "false");
+        });
+    });
+}
+
 // Interactive VPN pill toggle inside preview
 const vpnChip = document.getElementById("vpn-toggle");
 if (vpnChip) {
@@ -37,7 +59,7 @@ if (vpnChip) {
     });
 }
 
-// Interactive preview search (in-page demo, no DuckDuckGo redirect)
+// Interactive preview search (in-page demo, no external redirect)
 const previewForm = document.getElementById("preview-search");
 if (previewForm) {
     previewForm.addEventListener("submit", (e) => {
@@ -47,33 +69,43 @@ if (previewForm) {
         const q = input.value.trim();
         if (!q) return;
         input.value = "";
-        input.placeholder = "Onyx Search runs inside the app — try downloading below!";
+        input.placeholder = "Onyx Search runs inside the app — download below!";
     });
 }
 
-// Auto-load latest release tag & asset links from GitHub Releases
-if (!GITHUB_REPO.includes("YOUR_USERNAME")) {
-    const repoUrl = `https://github.com/${GITHUB_REPO}`;
-    const navGithub = document.getElementById("nav-github");
-    if (navGithub) navGithub.href = repoUrl;
+// Smooth FAQ Accordion
+document.querySelectorAll(".faq-item").forEach((item) => {
+    const btn = item.querySelector(".faq-q");
+    const panel = item.querySelector(".faq-a");
+    if (!btn || !panel) return;
 
-    fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`)
-        .then((r) => (r.ok ? r.json() : null))
-        .then((rel) => {
-            if (!rel) return;
-            if (rel.tag_name) {
-                const versionText = document.getElementById("version-text");
-                if (versionText) versionText.textContent = `${rel.tag_name} • Windows & Android`;
+    btn.addEventListener("click", () => {
+        const isOpen = item.classList.contains("is-open");
+
+        // Close other items for a clean accordion feel
+        document.querySelectorAll(".faq-item.is-open").forEach((openItem) => {
+            if (openItem !== item) {
+                openItem.classList.remove("is-open");
+                const otherBtn = openItem.querySelector(".faq-q");
+                const otherPanel = openItem.querySelector(".faq-a");
+                if (otherBtn) otherBtn.setAttribute("aria-expanded", "false");
+                if (otherPanel) otherPanel.style.maxHeight = null;
             }
-            const exe = (rel.assets || []).find((a) => a.name.toLowerCase().endsWith(".exe"));
-            const apk = (rel.assets || []).find((a) => a.name.toLowerCase().endsWith(".apk"));
-            if (exe) document.getElementById("dl-win").href = exe.browser_download_url;
-            if (apk) document.getElementById("dl-apk").href = apk.browser_download_url;
-        })
-        .catch(() => {});
-}
+        });
 
-/* ===== Onyx Pro Animations + Mouse/Touch Tilt ===== */
+        if (isOpen) {
+            item.classList.remove("is-open");
+            btn.setAttribute("aria-expanded", "false");
+            panel.style.maxHeight = null;
+        } else {
+            item.classList.add("is-open");
+            btn.setAttribute("aria-expanded", "true");
+            panel.style.maxHeight = `${panel.scrollHeight}px`;
+        }
+    });
+});
+
+/* ===== Onyx Pro Animations (Scroll Reveal, Counters, Tilt & Spotlight) ===== */
 (function() {
     const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -92,16 +124,19 @@ if (!GITHUB_REPO.includes("YOUR_USERNAME")) {
 
     // 2. Staggered scroll reveal via IntersectionObserver
     const revealTargets = document.querySelectorAll(
-        ".hero .release-badge, .hero h1, .hero-sub, .cta-row, .browser-frame, .section-head, .grid .card"
+        ".hero .release-badge, .hero h1, .hero-sub, .cta-row, .browser-frame, " +
+        ".stats-grid .stat-item, .section-head, .grid .card, .showcase-row, " +
+        ".platform-card, .faq-item, .final-cta-box"
     );
 
     revealTargets.forEach((el, index) => {
         el.classList.add("reveal");
-        if (el.closest(".grid")) {
-            const cardIndex = Array.from(el.parentElement.children).indexOf(el);
-            el.style.setProperty("--delay", `${Math.min(cardIndex * 70, 420)}ms`);
+        const parent = el.parentElement;
+        if (parent && (parent.classList.contains("grid") || parent.classList.contains("stats-grid") || parent.classList.contains("platform-grid") || parent.classList.contains("faq-list"))) {
+            const idx = Array.from(parent.children).indexOf(el);
+            el.style.setProperty("--delay", `${Math.min(idx * 75, 420)}ms`);
         } else if (el.closest(".hero")) {
-            el.style.setProperty("--delay", `${Math.min(index * 80, 400)}ms`);
+            el.style.setProperty("--delay", `${Math.min(index * 75, 380)}ms`);
         }
     });
 
@@ -116,12 +151,39 @@ if (!GITHUB_REPO.includes("YOUR_USERNAME")) {
                         obs.unobserve(entry.target);
                     }
                 });
-            }, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" }
+            }, { threshold: 0.1, rootMargin: "0px 0px -30px 0px" }
         );
         revealTargets.forEach((el) => observer.observe(el));
     }
 
-    // Helper: Attach smooth 3D tilt + spotlight for BOTH mouse & touch
+    // 3. Animated stat counters
+    const statNums = document.querySelectorAll(".stat-num[data-count]");
+    if (!prefersReduced && "IntersectionObserver" in window && statNums.length) {
+        const countObserver = new IntersectionObserver(
+            (entries, obs) => {
+                entries.forEach((entry) => {
+                    if (!entry.isIntersecting) return;
+                    const el = entry.target;
+                    const target = Number(el.dataset.count || 0);
+                    const suffix = el.dataset.suffix || "";
+                    const duration = 900;
+                    const start = performance.now();
+
+                    function tick(now) {
+                        const p = Math.min(1, (now - start) / duration);
+                        const eased = 1 - Math.pow(1 - p, 3);
+                        el.textContent = `${Math.round(target * eased)}${suffix}`;
+                        if (p < 1) requestAnimationFrame(tick);
+                    }
+                    requestAnimationFrame(tick);
+                    obs.unobserve(el);
+                });
+            }, { threshold: 0.4 }
+        );
+        statNums.forEach((el) => countObserver.observe(el));
+    }
+
+    // 4. Smooth 3D tilt + spotlight for BOTH mouse & touch
     function attachTilt(el, maxTilt, scaleOnHover, trackSpotlight) {
         let rafId = null;
 
@@ -142,7 +204,8 @@ if (!GITHUB_REPO.includes("YOUR_USERNAME")) {
                 }
                 const rx = (-y * maxTilt * 2).toFixed(2);
                 const ry = (x * maxTilt * 2).toFixed(2);
-                el.style.transition = "transform 0.08s ease-out, border-color 0.25s ease, box-shadow 0.25s ease";
+                el.style.transition =
+                    "transform 0.08s ease-out, border-color 0.25s ease, box-shadow 0.25s ease";
                 el.style.transform = `perspective(1000px) rotateX(${rx}deg) rotateY(${ry}deg) scale(${scaleOnHover})`;
             });
         }
@@ -150,7 +213,8 @@ if (!GITHUB_REPO.includes("YOUR_USERNAME")) {
         function reset() {
             if (rafId) cancelAnimationFrame(rafId);
             el.classList.remove("is-active");
-            el.style.transition = "transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease";
+            el.style.transition =
+                "transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease";
             el.style.transform = "";
         }
 
@@ -162,24 +226,24 @@ if (!GITHUB_REPO.includes("YOUR_USERNAME")) {
         });
         el.addEventListener("pointercancel", reset);
 
-        // Extra touch fallback for older mobile browsers
-        el.addEventListener("touchmove", (e) => {
-            if (!e.touches || !e.touches[0]) return;
-            applyPoint(e.touches[0].clientX, e.touches[0].clientY);
-        }, { passive: true });
+        el.addEventListener(
+            "touchmove",
+            (e) => {
+                if (!e.touches || !e.touches[0]) return;
+                applyPoint(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: true }
+        );
         el.addEventListener("touchend", reset);
     }
 
     if (!prefersReduced) {
-        // 3. Tilt + color spotlight on every feature card
-        document.querySelectorAll(".card").forEach((card) => {
-            attachTilt(card, 7, 1.02, true);
+        document.querySelectorAll(".card, .platform-card, .mini-ui-card").forEach((card) => {
+            attachTilt(card, 6, 1.018, true);
         });
 
-        // 4. Smooth 3D tilt on hero browser preview (mouse & touch)
         const frame = document.querySelector(".browser-frame");
         if (frame) {
-            attachTilt(frame, 4.5, 1.01, false);
+            attachTilt(frame, 4, 1.008, false);
         }
     }
 })();
