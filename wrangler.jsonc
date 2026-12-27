@@ -1,0 +1,8 @@
+{
+  "name": "onyx-browser",
+  "compatibility_date": "2026-12-27",
+  "workers_dev": true,
+  "assets": {
+    "directory": "."
+  }
+}
